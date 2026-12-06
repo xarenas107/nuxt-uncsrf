@@ -13,6 +13,7 @@ type Cookie = CookieOptions & {
 export type Storage = KVMount | string
 
 export interface SecurityContext {
+  id: string
   uncsrf?: {
     token: string
     updatedAt?: number
@@ -22,6 +23,7 @@ export interface SecurityContext {
 
 export interface ModuleOptions {
   enabled: boolean
+  debug: boolean
   ttl?: number
   /** Route the client fetches the httpOnly token from, `false` to disable it */
   endpoint?: string | false
@@ -40,7 +42,8 @@ export interface ModuleRuntimeConfig {
 
 export interface ModulePublicRuntimeConfig {
   uncsrf: {
-    cookie: Cookie & { name: string }
+    debug: boolean
+    cookie: Cookie
     endpoint: string | false
   }
 }

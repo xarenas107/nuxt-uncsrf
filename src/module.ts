@@ -19,6 +19,7 @@ export default defineNuxtModule<ModuleOptions>({
   },
   defaults: {
     enabled: true,
+    debug: false,
     ttl: 1000 * 60 * 60 * 24 * 7,
     endpoint: '/_uncsrf',
     cookie: {
@@ -38,7 +39,7 @@ export default defineNuxtModule<ModuleOptions>({
       name: 'BadScrfToken',
       status: 403,
       statusText: 'Csrf Token Mismatch',
-      message: 'Csrf: Invalid token provided',
+      message: 'Invalid csrf token provided. Try clearing your browser cookies and reloading the page.',
     },
   },
   setup(options, nuxt) {
@@ -88,7 +89,7 @@ export default defineNuxtModule<ModuleOptions>({
       },
     }, { nitro: true, nuxt: true, node: true })
 
-    logger.success('Csrf protection initialized')
+    logger.success('CSRF protection initialized')
   },
 })
 

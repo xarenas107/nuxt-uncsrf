@@ -15,8 +15,10 @@ export default defineNuxtConfig({
   },
   uncsrf: {
     storage: 'dedicated',
+    secret: 'Secret key',
+    debug: true,
     cookie: {
-      httpOnly: false,
+      httpOnly: true,
     },
   },
 })

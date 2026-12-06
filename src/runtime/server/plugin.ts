@@ -1,11 +1,10 @@
 import { getCookie, getRouteRules, useRuntimeConfig } from 'nuxt/server'
 import { createCookie } from './utils/uncsrf'
-import session from './utils/session'
+import { getEventContext } from 'nitro/h3'
 import { definePlugin } from 'nitro'
+import session from './utils/session'
 
 export default definePlugin(({ hooks }) => {
-  // Before rendering (`render:html` runs after it), so the token is available to `useCsrf`
-  // and to the requests made by the page
   hooks.hook('render:route', async (_, { event }) => {
     // Cached pages are shared between clients
     const rules = getRouteRules(event)
@@ -14,10 +13,17 @@ export default definePlugin(({ hooks }) => {
     const runtime = useRuntimeConfig()
     const { uncsrf } = runtime.public
     const cookie = getCookie(event, uncsrf.cookie.name)
-    const current = await session.resolve(cookie, false)
+    const current = await session.resolve(cookie, true)
     if (!current || current.expired) return session.issue(event, current)
 
-    event.context.security = current.item
+    const context = getEventContext(event)
+    context.security = current.item
+
+    if (runtime.uncsrf.debug) {
+      const message = `Csrf security token:`
+      console.info(message, current?.item.uncsrf?.token)
+    }
+
     await createCookie(event, cookie!)
   })
 })

@@ -1,12 +1,14 @@
-import { createError, defineEventHandler, getCookie, getRouteRules, useRuntimeConfig } from 'nuxt/server'
+import { createError, defineHandler, getCookie, getRouteRules, useRuntimeConfig } from 'nuxt/server'
+import { getEventContext } from 'nitro/h3'
 import token from './utils/session'
 
 import type { ServerHandlerMethod } from 'nuxt/schema'
+import defu from 'defu'
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Requests made while rendering a page inherit its context, and the token issued for it
-  const { security } = event.context
-  event.context.security ??= {}
+  const context = getEventContext(event)
+  const { security } = context
 
   const { uncsrf } = getRouteRules(event)
   if (uncsrf === false || uncsrf?.enabled === false) return
@@ -33,8 +35,8 @@ export default defineEventHandler(async (event) => {
 
   // A cookie set on an inherited request would not reach the browser
   if (session.expired && !security?.uncsrf?.token) {
-    return token.issue(event, session)
+    return await token.issue(event, session)
   }
 
-  event.context.security = session.item
+  context.security = defu(context.security, session.item)
 })

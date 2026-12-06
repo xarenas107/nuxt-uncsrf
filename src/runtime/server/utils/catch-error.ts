@@ -1,24 +1,26 @@
 import { createError } from 'nuxt/server'
 
-function catchError<T, E extends true>(callback: () => T, status: number, emit?: E): string
-function catchError<T, E extends false>(callback: () => T, status: number, emit: E): string | undefined
-function catchError<T>(callback: () => T, status = 400, emit = true) {
+import type { NuxtError } from 'nuxt/server'
+
+function catchError<T>(callback: () => T, onerror: (error: NuxtError) => NuxtError): string
+function catchError<T>(callback: () => T, onerror: (error: NuxtError) => undefined): string | undefined
+function catchError<T>(callback: () => T, onerror: (error: NuxtError) => NuxtError | undefined) {
   try {
     return callback()
   }
   catch (error) {
-    const create = <T>(error: T) => {
+    const create = <T>(error: T, emit: boolean) => {
       if (emit) throw error
       else console.error(error)
     }
 
     if (error instanceof Error) {
-      const err = createError({ ...error, status })
-      err.message = `Uncsrf: ${err.message}`
-      create(err)
+      const err = createError(error)
+      const response = onerror(err)
+      create(response, !!response)
     }
 
-    create(error)
+    create(error, true)
   }
 }
 

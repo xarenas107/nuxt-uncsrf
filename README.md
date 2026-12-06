@@ -5,14 +5,12 @@
 [![License][license-src]][license-href]
 [![Nuxt][nuxt-src]][nuxt-href]
 
-My new Nuxt module for doing amazing things.
-
 - [✨ &nbsp;Release Notes](/CHANGELOG.md)
 <!-- - [🏀 Online playground](https://stackblitz.com/github/your-org/my-module?file=playground%2Fapp.vue) -->
 <!-- - [📖 &nbsp;Documentation](https://example.com) -->
 ## 🚀 Features
 
-- ⛰ **Nuxt 3 ready**
+- ⛰ **Nuxt 4.7+ and Nitro 3 ready**
 - 👌 **Zero config**: Configuration for common use cases
 - ⚡ **Nitro ready**: Customizable nitro storage.
 - ⚙️ **Auto import**: Provide auto import functions.
@@ -93,15 +91,30 @@ export default defineNuxtConfig({
 })
 ```
 
+That's it! You can now use `@xarenas107/nuxt-uncsrf` in your Nuxt app ✨
+
 ### Limitations
 
 - The token is only read from the cookie, so protection relies on `SameSite=Strict`. It does not cover attacks from sibling subdomains.
-- Prerendered and cached pages (`cache`, `swr`, `isr`) do not issue tokens, a dynamic page has to be visited first.
+- Prerendered and cached pages (`cache`, `swr`, `isr`) do not issue tokens. `useCsrf()` gets one from the `/_uncsrf` endpoint on the client, so with `endpoint: false` a dynamic page has to be visited first.
 - CORS preflight requests carry no cookies, so `OPTIONS` is rejected unless excluded with `methods`.
 - An expired token is renewed once. Other requests sent at the same time with it can be rejected.
 - Identifiers that are no longer used are not removed from storage automatically.
 
-That's it! You can now use @nuxt/uncsrf in your Nuxt app ✨
+## ⬆️ Migrating from v2
+
+- **Nuxt 4.7+ and Nitro 3 are required.** Nuxt 3 is no longer supported.
+- **Tokens are issued per client, not per IP.** Tokens issued by v2 are no longer valid, so clients get a new one on their next visit.
+- **Only `/api` routes are protected by default.** v2 protected every route except `/_nuxt` and `/__nuxt` for `GET`. Use `routeRules` with `uncsrf: {}` to protect other routes.
+- **The cookie is `httpOnly`.** It can no longer be read from client code, use `useCsrf()` instead.
+- **`useCsrf()` returns `{ token, refresh }`** instead of `{ csrf }`. `token` is a ref, and `refresh()` fetches the token from the `/_uncsrf` endpoint.
+
+```diff
+- const { csrf } = useCsrf()
++ const { token } = useCsrf()
+```
+
+- **A previously defined storage is declared in `nitro.kv`**, not in `nitro.storage`.
 
 <!-- Badges -->
 [npm-version-src]: https://img.shields.io/npm/v/@xarenas107/nuxt-uncsrf/latest.svg?style=flat&colorA=18181B&colorB=28CF8D

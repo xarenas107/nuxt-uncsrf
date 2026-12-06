@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto'
-import { setCookie, useRuntimeConfig } from 'nuxt/server'
+import { createError, setCookie, useRuntimeConfig } from 'nuxt/server'
 import catchError from './catch-error'
 
 import type { CipherCCMTypes, CipherOCBTypes, CipherGCMTypes } from 'node:crypto'
@@ -7,20 +7,20 @@ import type { RequestEvent } from 'nuxt/server'
 
 export type EncryptAlgorithm = CipherCCMTypes | CipherOCBTypes | CipherGCMTypes | string
 type Create = (event: RequestEvent, secret: string) => Promise<string | null>
-type Decrypt = (token: string, emit?: boolean) => Promise<string | undefined>
+type Decrypt = (token: string, emit?: boolean) => Promise<string>
 
 const encoding: BufferEncoding = 'hex'
 const input: BufferEncoding = 'utf8'
 
-export const createCookie: Create = async (event, secret) => {
+export const createCookie: Create = async (event, token) => {
   const runtime = useRuntimeConfig()
   const { cookie } = runtime.public.uncsrf
 
-  setCookie(event, cookie.name, secret, {
+  setCookie(event, cookie.name, token, {
     secure: !import.meta.dev,
     ...cookie,
   })
-  return secret
+  return token
 }
 
 export const encrypt = (id: string) => {
@@ -33,10 +33,14 @@ export const encrypt = (id: string) => {
     const encrypted = cipher.update(id, input, encoding) + cipher.final(encoding)
     const token = `${iv.toString(encoding)}:${encrypted}`
     return token
-  }, 403)
+  }, (error) => {
+    error.message = 'Failed to create Uncsrf token'
+    error.status = 403
+    return error
+  })
 }
 
-export const decrypt: Decrypt = async (token, emit = true) => {
+export const decrypt: Decrypt = async (token) => {
   const { uncsrf } = useRuntimeConfig()
 
   const execute = () => {
@@ -46,8 +50,9 @@ export const decrypt: Decrypt = async (token, emit = true) => {
     return decipher.update(encrypted, encoding, input) + decipher.final(input)
   }
 
-  if (emit) return catchError(execute, 403, true)
-  return catchError(execute, 403, false)
+  return catchError(execute, () => {
+    return createError(uncsrf.error)
+  })
 }
 
 const useHash = (key: string) => {

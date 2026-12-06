@@ -22,8 +22,8 @@ declare module 'nuxt/schema' {
   }
 }
 
-declare module 'h3' {
-  interface H3EventContext {
+declare module 'nitro/types' {
+  interface ServerRequestContext {
     security?: SecurityContext
   }
 }
