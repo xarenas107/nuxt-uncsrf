@@ -7,7 +7,7 @@ import type { RequestEvent } from 'nuxt/server'
 
 export type EncryptAlgorithm = CipherCCMTypes | CipherOCBTypes | CipherGCMTypes | string
 type Create = (event: RequestEvent, secret: string) => Promise<string | null>
-type Decrypt = (token: string, emit?: boolean) => Promise<string>
+type Decrypt = (token: string, emit?: boolean) => Promise<string | undefined>
 
 const encoding: BufferEncoding = 'hex'
 const input: BufferEncoding = 'utf8'
@@ -40,7 +40,7 @@ export const encrypt = (id: string) => {
   })
 }
 
-export const decrypt: Decrypt = async (token) => {
+export const decrypt: Decrypt = async (token, emit = true) => {
   const { uncsrf } = useRuntimeConfig()
 
   const execute = () => {
@@ -50,9 +50,7 @@ export const decrypt: Decrypt = async (token) => {
     return decipher.update(encrypted, encoding, input) + decipher.final(input)
   }
 
-  return catchError(execute, () => {
-    return createError(uncsrf.error)
-  })
+  return catchError(execute, () => emit ? createError(uncsrf.error) : undefined)
 }
 
 const useHash = (key: string) => {

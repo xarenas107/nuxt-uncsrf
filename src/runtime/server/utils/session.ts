@@ -24,6 +24,7 @@ async function resolve(token?: string, emit = true) {
 
   // A token that cannot be decrypted is forged or malformed, not an error
   const id = await decrypt(token, emit)
+  if (!id) return null
 
   const storage = useStorage()
   const item = await storage.getItem<SecurityContext>(id)
@@ -52,7 +53,7 @@ async function issue(event: RequestEvent, session: Session | null) {
   const updatedAt = Date.now()
   const uncsrf = { token, updatedAt }
 
-  const record: SecurityContext = defu(session?.item, { uncsrf, id })
+  const record: SecurityContext = defu({ uncsrf, id }, session?.item)
 
   await storage.setItem(id, record)
   await createCookie(event, token)

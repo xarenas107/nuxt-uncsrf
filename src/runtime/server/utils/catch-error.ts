@@ -2,25 +2,19 @@ import { createError } from 'nuxt/server'
 
 import type { NuxtError } from 'nuxt/server'
 
-function catchError<T>(callback: () => T, onerror: (error: NuxtError) => NuxtError): string
-function catchError<T>(callback: () => T, onerror: (error: NuxtError) => undefined): string | undefined
+// `onerror` returns the error to throw, or `undefined` to log it and return `undefined`
+function catchError<T>(callback: () => T, onerror: (error: NuxtError) => NuxtError): T
+function catchError<T>(callback: () => T, onerror: (error: NuxtError) => NuxtError | undefined): T | undefined
 function catchError<T>(callback: () => T, onerror: (error: NuxtError) => NuxtError | undefined) {
   try {
     return callback()
   }
   catch (error) {
-    const create = <T>(error: T, emit: boolean) => {
-      if (emit) throw error
-      else console.error(error)
-    }
+    if (!(error instanceof Error)) throw error
 
-    if (error instanceof Error) {
-      const err = createError(error)
-      const response = onerror(err)
-      create(response, !!response)
-    }
-
-    create(error, true)
+    const response = onerror(createError(error))
+    if (response) throw response
+    console.error(error)
   }
 }
 

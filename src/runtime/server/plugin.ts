@@ -13,7 +13,7 @@ export default definePlugin(({ hooks }) => {
     const runtime = useRuntimeConfig()
     const { uncsrf } = runtime.public
     const cookie = getCookie(event, uncsrf.cookie.name)
-    const current = await session.resolve(cookie, true)
+    const current = await session.resolve(cookie, false)
     if (!current || current.expired) return session.issue(event, current)
 
     const context = getEventContext(event)

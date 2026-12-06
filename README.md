@@ -99,7 +99,6 @@ That's it! You can now use `@xarenas107/nuxt-uncsrf` in your Nuxt app ✨
 - Prerendered and cached pages (`cache`, `swr`, `isr`) do not issue tokens. `useCsrf()` gets one from the `/_uncsrf` endpoint on the client, so with `endpoint: false` a dynamic page has to be visited first.
 - CORS preflight requests carry no cookies, so `OPTIONS` is rejected unless excluded with `methods`.
 - An expired token is renewed once. Other requests sent at the same time with it can be rejected.
-- Identifiers that are no longer used are not removed from storage automatically.
 
 ## ⬆️ Migrating from v2
 

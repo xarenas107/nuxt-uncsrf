@@ -25,6 +25,11 @@ describe('Csrf token expiration', async () => {
     expect(cookies).toContain('x-csrf-token=')
     expect(cookies).not.toContain(cookie)
 
+    // The renewed token is accepted
+    const next = cookies!.split(';')[0]!
+    const accepted = await fetch('/api/test', { method: 'POST', headers: { cookie: next } })
+    expect(accepted.status).toBe(200)
+
     const renewed = await fetch('/', { headers: { cookie } })
     expect(renewed.status).toBe(200)
     expect(renewed.headers.get('set-cookie')).not.toContain(cookie)
