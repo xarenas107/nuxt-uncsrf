@@ -1,6 +1,30 @@
 # Changelog
 
 
+## v4.0.0
+
+[compare changes](https://github.com/xarenas107/nuxt-uncsrf/compare/v3.0.4...v4.0.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Require csrf header on unsafe methods and switch to npm ([46ff096](https://github.com/xarenas107/nuxt-uncsrf/commit/46ff096))
+
+### 🩹 Fixes
+
+- Token renewal, malformed cookie handling and catchError fallthrough ([79a5e4b](https://github.com/xarenas107/nuxt-uncsrf/commit/79a5e4b))
+
+### 💅 Refactors
+
+- Migrate server runtime to nitro 3 context api and add debug option ([d0967be](https://github.com/xarenas107/nuxt-uncsrf/commit/d0967be))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Require csrf header on unsafe methods and switch to npm ([46ff096](https://github.com/xarenas107/nuxt-uncsrf/commit/46ff096))
+
+### ❤️ Contributors
+
+- Xavier ([@xarenas107](https://github.com/xarenas107))
+
 ## v3.0.4
 
 [compare changes](https://github.com/xarenas107/nuxt-uncsrf/compare/v3.0.3...v3.0.4)
