@@ -25,8 +25,8 @@ export interface ModuleOptions {
   enabled: boolean
   debug: boolean
   ttl?: number
-  /** Route the client fetches the httpOnly token from, `false` to disable it */
   endpoint?: string | false
+  header?: string
   cookie?: Cookie
   secret: string
   encrypt: {
@@ -37,7 +37,7 @@ export interface ModuleOptions {
 }
 
 export interface ModuleRuntimeConfig {
-  uncsrf: Omit<ModuleOptions, 'cookie' | 'endpoint'>
+  uncsrf: Omit<ModuleOptions, 'cookie' | 'endpoint' | 'header'>
 }
 
 export interface ModulePublicRuntimeConfig {
@@ -45,5 +45,6 @@ export interface ModulePublicRuntimeConfig {
     debug: boolean
     cookie: Cookie
     endpoint: string | false
+    header: string
   }
 }

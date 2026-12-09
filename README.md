@@ -38,6 +38,15 @@ By default csrf protection is applied only for routes `/api`. All methods are pr
 
 Each browser gets a random identifier, stored encrypted in the `x-csrf-token` cookie when a page is rendered. Requests without a valid token are rejected with a `403`. Set `NUXT_UNCSRF_SECRET` or `uncsrf.secret` to your own secret.
 
+Unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) must also send the token in the `x-csrf-token` header. Another site can make the browser send the cookie, but it cannot read the token to set the header. `$fetch` and `useFetch` add it for you on same-origin requests. With other clients, read it from `useCsrf()`:
+
+```js
+const { token } = useCsrf()
+await fetch('/api/form', { method: 'POST', headers: { 'x-csrf-token': token.value } })
+```
+
+Change the header name with `uncsrf.header`.
+
 > Use false to disable protection
 
 ```js
@@ -95,16 +104,18 @@ That's it! You can now use `@xarenas107/nuxt-uncsrf` in your Nuxt app ✨
 
 ### Limitations
 
-- The token is only read from the cookie, so protection relies on `SameSite=Strict`. It does not cover attacks from sibling subdomains.
+- Safe methods (`GET`, `HEAD`, `OPTIONS`) are only checked against the cookie, so they rely on `SameSite=Strict`. They should not change data.
 - Prerendered and cached pages (`cache`, `swr`, `isr`) do not issue tokens. `useCsrf()` gets one from the `/_uncsrf` endpoint on the client, so with `endpoint: false` a dynamic page has to be visited first.
 - CORS preflight requests carry no cookies, so `OPTIONS` is rejected unless excluded with `methods`.
-- An expired token is renewed once. Other requests sent at the same time with it can be rejected.
+- An expired token is rejected and a new one is issued on the next page visit or `/_uncsrf` request. `$fetch` and `useFetch` fetch it and retry once. Other clients get a `403` and must fetch a new token.
+- Sessions are removed from storage after `ttl` when the driver supports it (`memory`, `redis`). With other drivers they are only removed when an expired token is used.
 
 ## ⬆️ Migrating from v2
 
 - **Nuxt 4.7+ and Nitro 3 are required.** Nuxt 3 is no longer supported.
 - **Tokens are issued per client, not per IP.** Tokens issued by v2 are no longer valid, so clients get a new one on their next visit.
 - **Only `/api` routes are protected by default.** v2 protected every route except `/_nuxt` and `/__nuxt` for `GET`. Use `routeRules` with `uncsrf: {}` to protect other routes.
+- **Unsafe methods must send the token in the `x-csrf-token` header.** `$fetch` and `useFetch` do it automatically. Other clients (native `fetch`, `axios`, forms) must add it.
 - **The cookie is `httpOnly`.** It can no longer be read from client code, use `useCsrf()` instead.
 - **`useCsrf()` returns `{ token, refresh }`** instead of `{ csrf }`. `token` is a ref, and `refresh()` fetches the token from the `/_uncsrf` endpoint.
 

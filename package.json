@@ -34,17 +34,19 @@
     "prepare": "nuxt-module-build prepare",
     "prepack": "nuxt-module-build build",
     "build": "nuxt-module-build build",
-    "dev": "nuxt dev playground --no-tui",
+    "dev": "nuxt dev playground --no-tui --host",
     "dev:build": "nuxi build playground",
     "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxi prepare playground",
-    "release": "npm run lint && npm run test && npm run prepack && changelogen --release && npm publish --access public && git push --follow-tags",
+    "release:pre": "npm run lint && npm run test && npm run prepack && changelogen --release",
+    "release": "(npm whoami >/dev/null 2>&1 || npm login) && npm run release:pre &&npm publish --access public && git push --follow-tags",
     "lint": "eslint . --fix",
     "test": "vitest run --no-file-parallelism",
     "test:watch": "vitest watch"
   },
   "dependencies": {
     "defu": "^6.1.7",
-    "nitro": "^3.0.261103-rc"
+    "nitro": "^3.0.261103-rc",
+    "ofetch": "^1.5.1"
   },
   "devDependencies": {
     "@nuxt/devtools": "^4.2.0",
@@ -57,14 +59,12 @@
     "changelogen": "^0.6.2",
     "eslint": "^10.15.0",
     "nuxt": "^4.7.1",
+    "typescript": "^5.9.3",
     "unbuild": "^3.6.1",
     "vitest": "^5.1.1"
   },
   "allowScripts": {
-    "esbuild@0.28.2": true,
-    "esbuild@0.25.12": true,
-    "esbuild@0.25.8": true,
-    "esbuild@0.25.5": true,
+    "esbuild": true,
     "fsevents@2.3.3": true,
     "unrs-resolver@1.11.1": true,
     "@parcel/watcher@2.5.1": true

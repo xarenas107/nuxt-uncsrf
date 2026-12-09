@@ -1,36 +1,18 @@
-import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
-import { setup, $fetch, fetch } from '@nuxt/test-utils/e2e'
-import type { HTTPMethod } from '#app'
+import { $fetch, fetch } from '@nuxt/test-utils/e2e'
+
+type Response = {
+  token: string
+}
 
 // Module default: e2e tests run outside of Nuxt and cannot read its runtime config
 const cookie = 'x-csrf-token'
+const header = 'x-csrf-token'
 
 describe('Csrf protection', async () => {
-  await setup({
-    rootDir: fileURLToPath(new URL('./fixtures/basic', import.meta.url)),
-    dev: true,
-    nuxtConfig: {
-      test: true,
-      uncsrf: {
-        storage: 'dedicated',
-      },
-      compatibilityDate: 'latest',
-      routeRules: {
-        '/api/guarded': { uncsrf: { methods: ['GET'] } },
-        '/api/open/**': { uncsrf: false },
-        '/api/open/closed': { uncsrf: {} },
-      },
-    },
-  })
-
-  it('Token recieved', async () => {
-    await $fetch('/', {
-      onResponse: ({ response }) => {
-        const cookies = response.headers.get('set-cookie')
-        expect(cookies).contains(cookie)
-      },
-    })
+  it('Token received', async () => {
+    const response = await fetch('/')
+    expect(response.headers.get('set-cookie')).toContain(`${cookie}=`)
   })
 
   it('Malformed token is replaced', async () => {
@@ -46,9 +28,16 @@ describe('Csrf protection', async () => {
     expect(cookies).toMatch(regex)
   })
 
-  const getCookie = async () => {
-    const response = await fetch('/')
-    return response.headers.get('set-cookie')!.split(';')[0]!
+  // A client session, as the module gives it: the cookie and the token from the endpoint
+  const getSession = async () => {
+    let cookie = ''
+    const { token } = await $fetch<Response>('/_uncsrf', {
+      onResponse: ({ response }) => {
+        const cookies = response.headers.get('set-cookie')
+        cookie = cookies!.split(';')[0]!
+      },
+    })
+    return { cookie, token }
   }
 
   it.each(['GET', 'HEAD', 'OPTIONS'])('%s api without token is rejected', async (method) => {
@@ -75,7 +64,7 @@ describe('Csrf protection', async () => {
   const tokens = ['127.0.0.1', 'abc:def', 'invalid', `${'0'.repeat(32)}%3A${'0'.repeat(32)}`]
   it.each(tokens)('Api with forged token %s is rejected', async (token) => {
     // Ensure there is a stored record
-    await getCookie()
+    await getSession()
     const response = await fetch('/api/test', {
       method: 'POST',
       headers: { cookie: `${cookie}=${token}` },
@@ -83,41 +72,53 @@ describe('Csrf protection', async () => {
     expect(response.status).toBe(403)
   })
 
-  const methods: HTTPMethod[] = ['GET', 'POST']
-  it.each(methods)('%s api with a valid token is accepted', async (method) => {
-    const cookie = await getCookie()
-    const headers = { cookie }
-    const response = await $fetch('/api/test', { method, headers })
-    expect(response).toBe('ok')
-  })
-
   it.each(library)('%s %s with a valid token is accepted', async (method, path) => {
-    const cookie = await getCookie()
-    const response = await fetch(path, { method, headers: { cookie } })
+    const { cookie, token } = await getSession()
+    const response = await fetch(path, { method, headers: { cookie, [header]: token } })
     expect(response.status).toBe(200)
   })
 
-  it('Each client keeps its own token', async () => {
-    const first = await getCookie()
-    const second = await getCookie()
-    expect(first).not.toBe(second)
+  it.each(['GET', 'HEAD'])('%s api with only the cookie is accepted', async (method) => {
+    const { cookie } = await getSession()
+    const response = await fetch('/api/test', { method, headers: { cookie } })
+    expect(response.status).toBe(200)
+  })
 
-    for (const token of [first, second]) {
-      const response = await fetch('/api/test', { method: 'POST', headers: { cookie: token } })
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('%s api without the header is rejected', async (method) => {
+    const { cookie } = await getSession()
+    const response = await fetch('/api/test', { method, headers: { cookie } })
+    expect(response.status).toBe(403)
+  })
+
+  it('Header with the token of another client is rejected', async () => {
+    const other = await getSession()
+    const { cookie } = await getSession()
+    const response = await fetch('/api/test', { method: 'POST', headers: { cookie, [header]: other.token } })
+    expect(response.status).toBe(403)
+  })
+
+  it('Each client keeps its own token', async () => {
+    const first = await getSession()
+    const second = await getSession()
+    expect(first.token).not.toBe(second.token)
+
+    for (const { cookie, token } of [first, second]) {
+      const response = await fetch('/api/test', { method: 'POST', headers: { cookie, [header]: token } })
       expect(response.status).toBe(200)
     }
   })
 
   it('Valid token is kept by a page visit', async () => {
-    const token = await getCookie()
-    const response = await fetch('/', { headers: { cookie: token } })
-    expect(response.headers.get('set-cookie')).toContain(token)
+    const { cookie } = await getSession()
+    const response = await fetch('/', { headers: { cookie } })
+    expect(response.headers.get('set-cookie')).toContain(cookie)
   })
 
-  it('Koken is kept when the client ip changes', async () => {
+  it('Token is kept when the client ip changes', async () => {
+    const { cookie, token } = await getSession()
     const response = await fetch('/api/test', {
       method: 'POST',
-      headers: { 'cookie': await getCookie(), 'x-forwarded-for': '10.0.0.1' },
+      headers: { cookie, [header]: token, 'x-forwarded-for': '10.0.0.1' },
     })
     expect(response.status).toBe(200)
     expect(response.headers.get('set-cookie')).toBeNull()
@@ -137,13 +138,13 @@ describe('Csrf protection', async () => {
   })
 
   it('Endpoint returns the token of the cookie', async () => {
-    const cookie = await getCookie()
-    const response = await fetch('/_uncsrf', { headers: { cookie } })
+    const session = await getSession()
+    const response = await fetch('/_uncsrf', { headers: { cookie: session.cookie } })
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('set-cookie')).toBeNull()
 
     const { token } = await response.json()
-    expect(cookie).toBe(`x-csrf-token=${encodeURIComponent(token)}`)
+    expect(token).toBe(session.token)
   })
 
   it.each(['', `${'0'.repeat(32)}%3A${'0'.repeat(32)}`])('Endpoint issues a token for cookie "%s"', async (token) => {
@@ -152,8 +153,25 @@ describe('Csrf protection', async () => {
     expect(issued).toMatch(/^[0-9a-f]{32}:[0-9a-f]{96}$/)
     expect(response.headers.get('set-cookie')).toContain(`${cookie}=${encodeURIComponent(issued)}`)
 
-    const api = await fetch('/api/test', { method: 'POST', headers: { cookie: `${cookie}=${encodeURIComponent(issued)}` } })
+    const session = response.headers.get('set-cookie')!.split(';')[0]!
+    const api = await fetch('/api/test', { method: 'POST', headers: { cookie: session, [header]: issued } })
     expect(api.status).toBe(200)
+  })
+
+  it('First visit to a protected page renders and issues a token', async () => {
+    const response = await fetch('/form')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('set-cookie')).toContain(`${cookie}=`)
+  })
+
+  it('POST to a protected page without token is rejected', async () => {
+    const response = await fetch('/form', { method: 'POST' })
+    expect(response.status).toBe(403)
+  })
+
+  it.each(['', 'abc:def', 'zz:zz'])('Route error is used for cookie "%s"', async (token) => {
+    const response = await fetch('/api/custom', { method: 'POST', headers: { cookie: `${cookie}=${token}` } })
+    expect(response.status).toBe(418)
   })
 
   it('Endpoint only answers GET', async () => {

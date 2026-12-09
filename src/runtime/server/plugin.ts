@@ -14,14 +14,14 @@ export default definePlugin(({ hooks }) => {
     const { uncsrf } = runtime.public
     const cookie = getCookie(event, uncsrf.cookie.name)
     const current = await session.resolve(cookie, false)
-    if (!current || current.expired) return session.issue(event, current)
+    if (!current) return session.issue(event)
 
     const context = getEventContext(event)
     context.security = current.item
 
     if (runtime.uncsrf.debug) {
-      const message = `Csrf security token:`
-      console.info(message, current?.item.uncsrf?.token)
+      const message = `Csrf security token resolved with id: ${current.id}`
+      console.info(message)
     }
 
     await createCookie(event, cookie!)

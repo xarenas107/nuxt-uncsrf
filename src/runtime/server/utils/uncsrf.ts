@@ -35,7 +35,7 @@ export const encrypt = (id: string) => {
     return token
   }, (error) => {
     error.message = 'Failed to create Uncsrf token'
-    error.status = 403
+    error.status = 500
     return error
   })
 }

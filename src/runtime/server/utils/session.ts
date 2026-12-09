@@ -3,16 +3,9 @@ import { useRuntimeConfig } from 'nuxt/server'
 import { useKV } from 'nitro/kv'
 import { getEventContext } from 'nitro/h3'
 import { createCookie, decrypt, encrypt } from './uncsrf'
-import defu from 'defu'
 
 import type { RequestEvent } from 'nuxt/server'
 import type { SecurityContext } from '../types'
-
-interface Session {
-  id: string
-  item: SecurityContext
-  expired: boolean
-}
 
 function useStorage() {
   const { uncsrf } = useRuntimeConfig()
@@ -33,19 +26,22 @@ async function resolve(token?: string, emit = true) {
   const runtime = useRuntimeConfig()
   const { ttl, debug } = runtime.uncsrf
 
+  // Drivers without `ttl` support keep expired items, they are rejected and removed here
   const { updatedAt = 0 } = item.uncsrf
-  const expired = !!ttl && updatedAt + ttl <= Date.now()
+  const expired = ttl && updatedAt + ttl <= Date.now()
+  if (expired) {
+    await storage.removeItem(id)
+    return null
+  }
 
   if (debug) console.log(`Csrf token detected with id: ${id}`)
 
-  return { id, item, expired }
+  return { id, item }
 }
 
-async function issue(event: RequestEvent, session: Session | null) {
+async function issue(event: RequestEvent) {
   const context = getEventContext(event)
-
   const storage = useStorage()
-  if (session) await storage.removeItem(session.id)
 
   const id = randomUUID()
   const token = encrypt(id)
@@ -53,12 +49,21 @@ async function issue(event: RequestEvent, session: Session | null) {
   const updatedAt = Date.now()
   const uncsrf = { token, updatedAt }
 
-  const record: SecurityContext = defu({ uncsrf, id }, session?.item)
+  const record: SecurityContext = { uncsrf, id }
 
-  await storage.setItem(id, record)
+  // Storage `ttl` is in seconds
+  const runtime = useRuntimeConfig()
+  const { ttl } = runtime.uncsrf
+  const options = { ttl: ttl ? Math.ceil(ttl / 1000) : undefined }
+  await storage.setItem(id, record, options)
   await createCookie(event, token)
 
   context.security = record
+
+  if (runtime.uncsrf.debug) {
+    const message = `Csrf security token generated with id: ${id}`
+    console.info(message)
+  }
 }
 
 export default { issue, resolve }
