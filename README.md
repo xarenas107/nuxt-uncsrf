@@ -45,6 +45,19 @@ const { token } = useCsrf()
 await fetch('/api/form', { method: 'POST', headers: { 'x-csrf-token': token.value } })
 ```
 
+To build your own client, pass `options` to `$fetch.create`. Hooks are replaced, not merged, so call ours from yours:
+
+```js
+const { options } = useCsrf()
+const api = $fetch.create({
+  ...options,
+  async onRequest(ctx) {
+    await options.onRequest(ctx)
+    // your logic
+  },
+})
+```
+
 Change the header name with `uncsrf.header`.
 
 > Use false to disable protection
