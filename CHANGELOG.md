@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v4.1.0
+
+[compare changes](https://github.com/xarenas107/nuxt-uncsrf/compare/v4.0.1...v4.1.0)
+
+### 🚀 Enhancements
+
+- Expose csrf fetch options from useCsrf ([9b05729](https://github.com/xarenas107/nuxt-uncsrf/commit/9b05729))
+
+### 🩹 Fixes
+
+- Use uppercase method for token endpoint handler ([1391b33](https://github.com/xarenas107/nuxt-uncsrf/commit/1391b33))
+
+### ❤️ Contributors
+
+- Xavier ([@xarenas107](https://github.com/xarenas107))
+
 ## v4.0.1
 
 [compare changes](https://github.com/xarenas107/nuxt-uncsrf/compare/v4.0.0...v4.0.1)
