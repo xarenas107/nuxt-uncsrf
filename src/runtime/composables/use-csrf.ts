@@ -1,12 +1,12 @@
 import { useFetch, useRequestEvent, useRuntimeConfig, useState } from '#app'
 
-import type { FetchOptions } from 'ofetch'
+import type { FetchHooks } from 'ofetch'
 
 type Response = { token: string | null }
 
-const methods = ['GET', 'HEAD', 'OPTIONS']
+export const methods = ['GET', 'HEAD', 'OPTIONS']
 
-const sameOrigin = (request: RequestInfo | URL) => {
+export const sameOrigin = (request: RequestInfo | URL) => {
   const url = typeof request === 'string' || request instanceof URL ? request : request.url
   const next = new URL(url, location.href)
   return next.origin === location.origin
@@ -41,12 +41,13 @@ export function useCsrf() {
   }
 
   // Hooks for `$fetch.create(options)`: ofetch replaces hooks instead of merging them, chain your own after these
-  const options = {
+  const options: FetchHooks = {
     async onRequest({ request, options }) {
       if (import.meta.server || !sameOrigin(request)) return
 
-      const method = (options.method ?? 'GET').toUpperCase()
-      const unsafe = !methods.includes(method)
+      const { method = 'GET' } = options
+      const unsafe = !methods.includes(method.toUpperCase())
+
       if (!token.value && unsafe) await refresh()
       if (!token.value) return
 
@@ -67,7 +68,7 @@ export function useCsrf() {
       await refresh()
       if (token.value === previous) options.retry = 0
     },
-  } satisfies FetchOptions
+  }
 
   if (import.meta.client && !token.value) refresh()
   return { token, refresh, options }
