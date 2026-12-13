@@ -83,7 +83,7 @@ export default defineNuxtModule<ModuleOptions>({
 
     // Lets the client read the httpOnly token
     if (endpoint) {
-      addServerHandler({ route: endpoint, method: 'get', handler: resolve(serverDir, 'token') })
+      addServerHandler({ route: endpoint, method: 'GET', handler: resolve(serverDir, 'token') })
     }
     addRendererPlugin(resolve(serverDir, 'plugin'))
     addPlugin({ src: resolve(pluginsDir, 'header.client'), mode: 'client' })
