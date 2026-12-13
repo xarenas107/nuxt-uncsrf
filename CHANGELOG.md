@@ -1,6 +1,10 @@
 # Changelog
 
 
+## v4.1.2
+
+[compare changes](https://github.com/xarenas107/nuxt-uncsrf/compare/v4.1.1...v4.1.2)
+
 ## v4.1.1
 
 [compare changes](https://github.com/xarenas107/nuxt-uncsrf/compare/v4.1.0...v4.1.1)
